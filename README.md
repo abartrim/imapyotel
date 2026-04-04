@@ -7,8 +7,12 @@ OpenTelemetry instrumentation for [IMAPClient](https://imapclient.readthedocs.io
 Install from a public GitHub Release asset (no git required):
 
 ```bash
-pip install https://github.com/abartrim/imapyotel/releases/download/v0.1.0/opentelemetry_instrumentation_imapclient-0.1.0-py3-none-any.whl
+pip install https://github.com/abartrim/imapyotel/releases/download/<tag>/opentelemetry_instrumentation_imapclient-<version>-py3-none-any.whl
 ```
+
+Replace `<tag>` and `<version>` with a published release (for example,
+`v0.1.0` and `0.1.0`). Browse available assets at:
+`https://github.com/abartrim/imapyotel/releases`.
 
 Or install directly from GitHub source:
 
