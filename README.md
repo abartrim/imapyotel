@@ -4,9 +4,13 @@ OpenTelemetry instrumentation for [IMAPClient](https://imapclient.readthedocs.io
 
 ## Install
 
+Install directly from GitHub (current distribution method):
+
 ```bash
-pip install opentelemetry-instrumentation-imapclient
+pip install git+https://github.com/abartrim/imapyotel.git@main
 ```
+
+PyPI publishing is not available yet.
 
 Or for development (editable install from this repository):
 
