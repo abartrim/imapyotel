@@ -265,7 +265,9 @@ _ALL_METHODS: List[_MethodSpec] = [
         dest_folder_pos=1,
         dest_folder_kw="destination",
     ),
-    # move: imap.folder == destination (backward-compatible with old attribute name)
+    # move: uses imap.folder for the destination to preserve backward
+    # compatibility with the pre-expansion attribute name; copy uses the
+    # newer imap.destination_folder instead.
     _MethodSpec(
         "move", "message_ops", folder_pos=1, folder_kw="folder"
     ),
@@ -357,9 +359,9 @@ def _get_raw_arg(
 
 def _bounded_summary(items: Any, max_items: int = _MAX_SUMMARY_ITEMS) -> str:
     """Return a length-bounded repr of a sequence of items."""
-    if not items:
+    items_list = list(items) if items is not None else []
+    if not items_list:
         return "[]"
-    items_list = list(items)
     total = len(items_list)
     truncated = items_list[:max_items]
     summary = repr(truncated)
@@ -508,9 +510,10 @@ def _make_wrapper(
                         config.capture_search_keys
                         and spec.search_criteria_pos is not None
                     ):
+                        criteria_pos: int = spec.search_criteria_pos
                         criteria = (
-                            args[spec.search_criteria_pos]
-                            if len(args) > spec.search_criteria_pos
+                            args[criteria_pos]
+                            if len(args) > criteria_pos
                             else None
                         )
                         if criteria:
@@ -536,9 +539,10 @@ def _make_wrapper(
 
                     # ── fetch items analysis (verbose) ────────────────────
                     if spec.fetch_items_pos is not None:
+                        fetch_pos: int = spec.fetch_items_pos
                         fetch_items = (
-                            args[spec.fetch_items_pos]
-                            if len(args) > spec.fetch_items_pos
+                            args[fetch_pos]
+                            if len(args) > fetch_pos
                             else None
                         )
                         if fetch_items is not None:

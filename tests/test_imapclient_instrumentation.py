@@ -1575,13 +1575,11 @@ class TestVendorExtensions:
 class TestMissingMethodsHandled:
     def test_missing_method_does_not_fail_instrumentation(self):
         """Instrumentation should succeed even when a method is absent."""
-        original = getattr(IMAPClient, "idle_done", _SENTINEL := object())
-        # Remove the method temporarily
-        try:
-            delattr(IMAPClient, "idle_done")
-        except AttributeError:
-            return  # method was already absent; nothing to test
+        if not hasattr(IMAPClient, "idle_done"):
+            pytest.skip("idle_done not present on this IMAPClient version")
 
+        original = IMAPClient.idle_done
+        delattr(IMAPClient, "idle_done")
         try:
             inst = IMAPClientInstrumentor()
             provider, _ = _make_tracer_provider()
@@ -1590,8 +1588,7 @@ class TestMissingMethodsHandled:
             assert inst.is_instrumented_by_opentelemetry
             inst.uninstrument()
         finally:
-            if original is not _SENTINEL:
-                setattr(IMAPClient, "idle_done", original)
+            setattr(IMAPClient, "idle_done", original)
 
 
 # ---------------------------------------------------------------------------
