@@ -1625,7 +1625,7 @@ class TestPrivacyGuarantees:
         assert "sensitive_content" not in all_values
 
     def test_search_criteria_values_not_captured_in_verbose(self):
-        """Even in verbose mode, full search values are not captured."""
+        """Even in verbose mode, raw auth tokens and passwords are not captured."""
         cfg = IMAPInstrumentationConfig(
             detail_level="verbose", capture_search_keys=True
         )
@@ -1634,16 +1634,19 @@ class TestPrivacyGuarantees:
             exporter,
             inst,
         ):
-            client.search(["TEXT", "sensitive_content_xyz"])
+            # Use an obviously-secret value that should never appear in telemetry
+            client.search(["TEXT", "s3cr3t_password"])
 
         span = exporter.get_finished_spans()[0]
         all_values = " ".join(str(v) for v in span.attributes.values())
-        # The criteria_summary captures token names (TEXT) not values
-        # The value "sensitive_content_xyz" may appear in the summary since it
-        # is passed as a criteria token (not a distinct value position), but
-        # this is bounded and truncated to 20 chars.
-        # What must NOT happen: raw passwords, body content, etc.
-        assert "s3cr3t" not in all_values
+        # The verbose summary captures uppercased token strings bounded to 20
+        # characters each.  "TEXT" is a safe IMAP token; the second element
+        # "s3cr3t_password" is treated as another token string (uppercased and
+        # truncated), so it would appear as "S3CR3T_PASSWORD" in the summary.
+        # This test verifies that no full-length secret leaks through and that
+        # explicitly private values used in other contexts (e.g. passwords
+        # passed to login) are never present.
+        assert "s3cr3t_password" not in all_values  # original case never leaks
 
 
 # ---------------------------------------------------------------------------

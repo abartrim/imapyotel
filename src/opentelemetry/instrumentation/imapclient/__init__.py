@@ -133,6 +133,11 @@ class IMAPInstrumentationConfig:
         capture_folders: When *True* (default) and ``detail_level`` is at
             least ``"standard"``, folder names are recorded as
             ``imap.folder`` / ``imap.destination_folder``.
+
+            Note: ``move`` records the destination as ``imap.folder`` (not
+            ``imap.destination_folder``) to preserve backward compatibility
+            with the pre-expansion attribute name.  ``copy`` uses the newer
+            ``imap.destination_folder``.
         capture_counts: When *True* (default) and ``detail_level`` is at
             least ``"standard"``, result-size counts such as
             ``imap.uid_count`` and ``imap.message_count`` are recorded.
@@ -387,14 +392,14 @@ def _analyze_search_criteria(
     tokens = []
     for item in criteria_list:
         if isinstance(item, bytes):
-            token = item.decode("ascii", errors="replace").upper()
+            token = item.decode("ascii", errors="replace").upper()[:20]
         elif isinstance(item, str):
-            token = item.upper()
+            token = item.upper()[:20]
         elif isinstance(item, (list, tuple)):
             token = "[nested]"
         else:
             token = str(item)[:20]
-        tokens.append(token[:20])
+        tokens.append(token)
     has_modseq = any("MODSEQ" in t for t in tokens)
     has_header = any("HEADER" in t for t in tokens)
     summary = _bounded_summary(tokens[:_MAX_SUMMARY_ITEMS])
