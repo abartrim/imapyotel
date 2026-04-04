@@ -219,15 +219,9 @@ _ALL_METHODS: List[_MethodSpec] = [
     _MethodSpec("has_capability", "session"),
     # ── folders ──────────────────────────────────────────────────────────
     _MethodSpec("list_folders", "folders"),
-    _MethodSpec(
-        "create_folder", "folders", folder_pos=0, folder_kw="folder"
-    ),
-    _MethodSpec(
-        "delete_folder", "folders", folder_pos=0, folder_kw="folder"
-    ),
-    _MethodSpec(
-        "folder_exists", "folders", folder_pos=0, folder_kw="folder"
-    ),
+    _MethodSpec("create_folder", "folders", folder_pos=0, folder_kw="folder"),
+    _MethodSpec("delete_folder", "folders", folder_pos=0, folder_kw="folder"),
+    _MethodSpec("folder_exists", "folders", folder_pos=0, folder_kw="folder"),
     _MethodSpec(
         "folder_status",
         "folders",
@@ -235,16 +229,10 @@ _ALL_METHODS: List[_MethodSpec] = [
         folder_kw="folder",
         status_items_pos=1,
     ),
-    _MethodSpec(
-        "select_folder", "folders", folder_pos=0, folder_kw="folder"
-    ),
+    _MethodSpec("select_folder", "folders", folder_pos=0, folder_kw="folder"),
     _MethodSpec("unselect_folder", "folders"),
-    _MethodSpec(
-        "subscribe_folder", "folders", folder_pos=0, folder_kw="folder"
-    ),
-    _MethodSpec(
-        "unsubscribe_folder", "folders", folder_pos=0, folder_kw="folder"
-    ),
+    _MethodSpec("subscribe_folder", "folders", folder_pos=0, folder_kw="folder"),
+    _MethodSpec("unsubscribe_folder", "folders", folder_pos=0, folder_kw="folder"),
     _MethodSpec("find_special_folder", "folders"),
     _MethodSpec("namespace", "folders"),
     # ── search ───────────────────────────────────────────────────────────
@@ -257,13 +245,9 @@ _ALL_METHODS: List[_MethodSpec] = [
     _MethodSpec("sort", "search", result_uid_list=True),
     _MethodSpec("thread", "search", result_uid_list=True),
     # ── fetch ────────────────────────────────────────────────────────────
-    _MethodSpec(
-        "fetch", "fetch", result_message_dict=True, fetch_items_pos=1
-    ),
+    _MethodSpec("fetch", "fetch", result_message_dict=True, fetch_items_pos=1),
     # ── message_ops ──────────────────────────────────────────────────────
-    _MethodSpec(
-        "append", "message_ops", folder_pos=0, folder_kw="folder"
-    ),
+    _MethodSpec("append", "message_ops", folder_pos=0, folder_kw="folder"),
     _MethodSpec(
         "copy",
         "message_ops",
@@ -273,26 +257,16 @@ _ALL_METHODS: List[_MethodSpec] = [
     # move: uses imap.folder for the destination to preserve backward
     # compatibility with the pre-expansion attribute name; copy uses the
     # newer imap.destination_folder instead.
-    _MethodSpec(
-        "move", "message_ops", folder_pos=1, folder_kw="folder"
-    ),
+    _MethodSpec("move", "message_ops", folder_pos=1, folder_kw="folder"),
     _MethodSpec("delete_messages", "message_ops"),
     _MethodSpec("expunge", "message_ops"),
     # ── flags ────────────────────────────────────────────────────────────
-    _MethodSpec(
-        "add_flags", "flags", flags_pos=1, flags_kw="flags"
-    ),
-    _MethodSpec(
-        "remove_flags", "flags", flags_pos=1, flags_kw="flags"
-    ),
-    _MethodSpec(
-        "set_flags", "flags", flags_pos=1, flags_kw="flags"
-    ),
+    _MethodSpec("add_flags", "flags", flags_pos=1, flags_kw="flags"),
+    _MethodSpec("remove_flags", "flags", flags_pos=1, flags_kw="flags"),
+    _MethodSpec("set_flags", "flags", flags_pos=1, flags_kw="flags"),
     _MethodSpec("get_flags", "flags", result_message_dict=True),
     # ── idle ─────────────────────────────────────────────────────────────
-    _MethodSpec(
-        "idle", "idle", timeout_pos=0, timeout_kw="timeout"
-    ),
+    _MethodSpec("idle", "idle", timeout_pos=0, timeout_kw="timeout"),
     _MethodSpec("idle_check", "idle", result_response_list=True),
     _MethodSpec("idle_done", "idle", result_response_list=True),
     # ── vendor_extensions ────────────────────────────────────────────────
@@ -308,12 +282,8 @@ _ALL_METHODS: List[_MethodSpec] = [
         flags_pos=1,
         flags_kw="labels",
     ),
-    _MethodSpec(
-        "get_gmail_labels", "vendor_extensions", result_message_dict=True
-    ),
-    _MethodSpec(
-        "gmail_search", "vendor_extensions", result_uid_list=True
-    ),
+    _MethodSpec("get_gmail_labels", "vendor_extensions", result_message_dict=True),
+    _MethodSpec("gmail_search", "vendor_extensions", result_uid_list=True),
 ]
 
 
@@ -459,9 +429,7 @@ def _make_wrapper(
                             spec.dest_folder_kw,
                         )
                         if dest is not None:
-                            span.set_attribute(
-                                "imap.destination_folder", dest
-                            )
+                            span.set_attribute("imap.destination_folder", dest)
 
                     # ── flag count from args (standard+) ──────────────────
                     if config.capture_counts and spec.flags_pos is not None:
@@ -470,17 +438,12 @@ def _make_wrapper(
                         )
                         if flags is not None:
                             try:
-                                span.set_attribute(
-                                    "imap.flag_count", len(list(flags))
-                                )
+                                span.set_attribute("imap.flag_count", len(list(flags)))
                             except Exception:  # noqa: BLE001
                                 pass
 
                     # ── folder-status item count from args (standard+) ─────
-                    if (
-                        config.capture_counts
-                        and spec.status_items_pos is not None
-                    ):
+                    if config.capture_counts and spec.status_items_pos is not None:
                         status_items = _get_raw_arg(
                             args, kwargs, spec.status_items_pos, None
                         )
@@ -494,10 +457,7 @@ def _make_wrapper(
                                 pass
 
                     # ── idle timeout (standard+) ───────────────────────────
-                    if (
-                        spec.timeout_pos is not None
-                        or spec.timeout_kw is not None
-                    ):
+                    if spec.timeout_pos is not None or spec.timeout_kw is not None:
                         timeout = _get_raw_arg(
                             args, kwargs, spec.timeout_pos, spec.timeout_kw
                         )
@@ -517,24 +477,18 @@ def _make_wrapper(
                     ):
                         criteria_pos: int = spec.search_criteria_pos
                         criteria = (
-                            args[criteria_pos]
-                            if len(args) > criteria_pos
-                            else None
+                            args[criteria_pos] if len(args) > criteria_pos else None
                         )
                         if criteria:
                             try:
                                 count, summary, has_modseq, has_header = (
                                     _analyze_search_criteria(criteria)
                                 )
-                                span.set_attribute(
-                                    "imap.search.criteria_count", count
-                                )
+                                span.set_attribute("imap.search.criteria_count", count)
                                 span.set_attribute(
                                     "imap.search.criteria_summary", summary
                                 )
-                                span.set_attribute(
-                                    "imap.search.has_modseq", has_modseq
-                                )
+                                span.set_attribute("imap.search.has_modseq", has_modseq)
                                 span.set_attribute(
                                     "imap.search.has_header_clause",
                                     has_header,
@@ -545,11 +499,7 @@ def _make_wrapper(
                     # ── fetch items analysis (verbose) ────────────────────
                     if spec.fetch_items_pos is not None:
                         fetch_pos: int = spec.fetch_items_pos
-                        fetch_items = (
-                            args[fetch_pos]
-                            if len(args) > fetch_pos
-                            else None
-                        )
+                        fetch_items = args[fetch_pos] if len(args) > fetch_pos else None
                         if fetch_items is not None:
                             try:
                                 items_list = list(fetch_items)
@@ -559,18 +509,13 @@ def _make_wrapper(
                                 # Fetch spec keys (e.g. RFC822, BODY) are not sensitive.
                                 span.set_attribute(
                                     "imap.fetch.items_summary",
-                                    _bounded_summary(
-                                        [str(i) for i in items_list]
-                                    ),
+                                    _bounded_summary([str(i) for i in items_list]),
                                 )
                             except Exception:  # noqa: BLE001
                                 pass
 
                     # ── flags summary (verbose) ───────────────────────────
-                    if (
-                        config.capture_flag_values
-                        and spec.flags_pos is not None
-                    ):
+                    if config.capture_flag_values and spec.flags_pos is not None:
                         flags = _get_raw_arg(
                             args, kwargs, spec.flags_pos, spec.flags_kw
                         )
@@ -605,9 +550,7 @@ def _make_wrapper(
                     try:
                         request_hook(span, self, args, kwargs)
                     except Exception:  # noqa: BLE001
-                        _LOG.warning(
-                            "request_hook raised an exception", exc_info=True
-                        )
+                        _LOG.warning("request_hook raised an exception", exc_info=True)
 
             try:
                 # Look up the original at call time so it can be swapped.
@@ -624,20 +567,14 @@ def _make_wrapper(
             if span.is_recording():
                 if is_standard and config.capture_counts:
                     # ── result-based counts (standard+) ───────────────────
-                    if spec.result_uid_list and isinstance(
-                        result, (list, tuple)
-                    ):
+                    if spec.result_uid_list and isinstance(result, (list, tuple)):
                         span.set_attribute("imap.uid_count", len(result))
                     elif spec.result_message_dict and isinstance(result, dict):
-                        span.set_attribute(
-                            "imap.message_count", len(result)
-                        )
+                        span.set_attribute("imap.message_count", len(result))
                     elif spec.result_response_list and isinstance(
                         result, (list, tuple)
                     ):
-                        span.set_attribute(
-                            "imap.response_count", len(result)
-                        )
+                        span.set_attribute("imap.response_count", len(result))
 
                 if (
                     is_standard
@@ -646,9 +583,7 @@ def _make_wrapper(
                 ):
                     # ── capability count (standard+ if opted in) ──────────
                     try:
-                        span.set_attribute(
-                            "imap.capability_count", len(result)
-                        )
+                        span.set_attribute("imap.capability_count", len(result))
                     except Exception:  # noqa: BLE001
                         pass
 
@@ -668,9 +603,7 @@ def _make_wrapper(
                     try:
                         response_hook(span, self, result)
                     except Exception:  # noqa: BLE001
-                        _LOG.warning(
-                            "response_hook raised an exception", exc_info=True
-                        )
+                        _LOG.warning("response_hook raised an exception", exc_info=True)
 
             return result
 
@@ -743,9 +676,7 @@ class IMAPClientInstrumentor(BaseInstrumentor):
 
             original = getattr(IMAPClient, spec.name, None)
             if original is None:
-                _LOG.debug(
-                    "IMAPClient has no method %r; skipping", spec.name
-                )
+                _LOG.debug("IMAPClient has no method %r; skipping", spec.name)
                 continue
 
             self._original_methods[spec.name] = original

@@ -554,7 +554,9 @@ class TestIMAPInstrumentationConfig:
             "idle",
             "vendor_extensions",
         ):
-            assert cfg.categories.get(cat) is True, f"category {cat!r} should be enabled by default"
+            assert (
+                cfg.categories.get(cat) is True
+            ), f"category {cat!r} should be enabled by default"
 
     def test_config_default_detail_level(self):
         cfg = IMAPInstrumentationConfig()
@@ -588,8 +590,13 @@ class TestIMAPInstrumentationConfig:
 
 
 class TestCategoryControl:
-    def _instrument_with_categories(self, enabled_categories, method_name, mock_return=None):
-        """Helper: instrument with specific categories; return (client, exporter, inst)."""
+    def _instrument_with_categories(
+        self, enabled_categories, method_name, mock_return=None
+    ):
+        """Helper: instrument with specific categories.
+
+        Returns (client, exporter, inst).
+        """
         categories = {
             "session": False,
             "folders": False,
@@ -948,7 +955,9 @@ class TestDetailLevelVerbose:
 
     def test_verbose_flags_summary(self):
         cfg = self._verbose_cfg()
-        with _InstrumentedMethod("add_flags", mock_return={1: frozenset()}, config=cfg) as (
+        with _InstrumentedMethod(
+            "add_flags", mock_return={1: frozenset()}, config=cfg
+        ) as (
             client,
             exporter,
             inst,
@@ -960,7 +969,9 @@ class TestDetailLevelVerbose:
 
     def test_verbose_flags_summary_suppressed_when_capture_flag_values_false(self):
         cfg = self._verbose_cfg(capture_flag_values=False)
-        with _InstrumentedMethod("add_flags", mock_return={1: frozenset()}, config=cfg) as (
+        with _InstrumentedMethod(
+            "add_flags", mock_return={1: frozenset()}, config=cfg
+        ) as (
             client,
             exporter,
             inst,
@@ -1445,9 +1456,11 @@ class TestSessionOperations:
 
     def test_capabilities_count_not_set_by_default(self):
         """By default, capture_capabilities=False so imap.capability_count is absent."""
-        with _InstrumentedMethod(
-            "capabilities", mock_return={"IMAP4rev1", "IDLE"}
-        ) as (client, exporter, inst):
+        with _InstrumentedMethod("capabilities", mock_return={"IMAP4rev1", "IDLE"}) as (
+            client,
+            exporter,
+            inst,
+        ):
             client.capabilities()
 
         span = exporter.get_finished_spans()[0]
