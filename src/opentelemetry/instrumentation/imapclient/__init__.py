@@ -60,10 +60,11 @@ import logging
 from typing import Any, Callable, Collection, Optional
 
 from imapclient import IMAPClient
-
-from opentelemetry import trace
+from imapclient.imap_utf7 import decode as decode_imap_utf7
 from opentelemetry.instrumentation.instrumentor import BaseInstrumentor
 from opentelemetry.trace import SpanKind, StatusCode
+
+from opentelemetry import trace
 
 from .version import __version__
 
@@ -83,7 +84,7 @@ _METHODS_TO_WRAP: list[tuple[str, bool, Optional[int], Optional[str]]] = [
     ("fetch", False, None, None),
     ("append", True, 0, "folder"),
     ("copy", False, None, None),
-    ("move", True, 1, "dest_folder"),
+    ("move", True, 1, "folder"),
     ("delete_messages", False, None, None),
     ("expunge", False, None, None),
 ]
@@ -96,14 +97,23 @@ def _get_folder(
     kwarg_name: Optional[str],
 ) -> Optional[str]:
     """Extract folder name from positional or keyword arguments."""
+
+    def _to_folder_str(value: Any) -> Optional[str]:
+        if isinstance(value, str):
+            return value
+        if isinstance(value, bytes):
+            # IMAP folder names are conventionally modified UTF-7.
+            try:
+                return decode_imap_utf7(value)
+            except Exception:  # noqa: BLE001
+                # Never let telemetry alter runtime behavior.
+                return value.decode("utf-8", errors="replace")
+        return str(value)
+
     if kwarg_name and kwarg_name in kwargs:
-        folder = kwargs[kwarg_name]
-        return folder.decode() if isinstance(folder, bytes) else str(folder)
+        return _to_folder_str(kwargs[kwarg_name])
     if positional_index is not None and len(args) > positional_index:
-        folder = args[positional_index]
-        # May be bytes or str
-        if isinstance(folder, (str, bytes)):
-            return folder.decode() if isinstance(folder, bytes) else folder
+        return _to_folder_str(args[positional_index])
     return None
 
 
@@ -126,9 +136,7 @@ def _make_wrapper(
 
     def wrapper(self: IMAPClient, *args: Any, **kwargs: Any) -> Any:
         span_name = f"imap.{method_name}"
-        with tracer.start_as_current_span(
-            span_name, kind=SpanKind.CLIENT
-        ) as span:
+        with tracer.start_as_current_span(span_name, kind=SpanKind.CLIENT) as span:
             if span.is_recording():
                 # Common attributes
                 span.set_attribute("messaging.system", "imap")
@@ -152,9 +160,7 @@ def _make_wrapper(
                     try:
                         request_hook(span, self, args, kwargs)
                     except Exception:  # noqa: BLE001
-                        _LOG.warning(
-                            "request_hook raised an exception", exc_info=True
-                        )
+                        _LOG.warning("request_hook raised an exception", exc_info=True)
 
             try:
                 # Look up the original at call time so it can be swapped.
@@ -164,9 +170,7 @@ def _make_wrapper(
                 if span.is_recording():
                     span.record_exception(exc)
                     span.set_status(
-                        trace.Status(
-                            StatusCode.ERROR, description=str(exc)
-                        )
+                        trace.Status(StatusCode.ERROR, description=str(exc))
                     )
                 raise
 
@@ -181,9 +185,7 @@ def _make_wrapper(
                     try:
                         response_hook(span, self, result)
                     except Exception:  # noqa: BLE001
-                        _LOG.warning(
-                            "response_hook raised an exception", exc_info=True
-                        )
+                        _LOG.warning("response_hook raised an exception", exc_info=True)
 
             return result
 
@@ -246,9 +248,7 @@ class IMAPClientInstrumentor(BaseInstrumentor):
         ) in _METHODS_TO_WRAP:
             original = getattr(IMAPClient, method_name, None)
             if original is None:
-                _LOG.debug(
-                    "IMAPClient has no method %r; skipping", method_name
-                )
+                _LOG.debug("IMAPClient has no method %r; skipping", method_name)
                 continue
             self._original_methods[method_name] = original
             wrapper = _make_wrapper(

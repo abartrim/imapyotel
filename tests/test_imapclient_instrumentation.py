@@ -2,20 +2,16 @@
 
 from __future__ import annotations
 
-import pytest
 from unittest.mock import MagicMock
 
-from imapclient import IMAPClient
-
+import pytest
+from imapclient import IMAPClient, imap_utf7
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
-from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
-    InMemorySpanExporter,
-)
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind, StatusCode
 
 from opentelemetry.instrumentation.imapclient import IMAPClientInstrumentor
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -238,9 +234,11 @@ class TestSpanCreationSuccess:
         assert spans[0].attributes.get("imap.message_count") == 2
 
     def test_append_span_has_folder_attribute(self):
-        with _InstrumentedMethod(
-            "append", mock_return=(b"APPENDUID", b"1 1")
-        ) as (client, exporter, inst):
+        with _InstrumentedMethod("append", mock_return=(b"APPENDUID", b"1 1")) as (
+            client,
+            exporter,
+            inst,
+        ):
             client.append("Sent", b"raw message content")
 
         spans = exporter.get_finished_spans()
@@ -255,6 +253,19 @@ class TestSpanCreationSuccess:
             inst,
         ):
             client.move([1, 2, 3], "Archive")
+
+        spans = exporter.get_finished_spans()
+        assert len(spans) == 1
+        assert spans[0].name == "imap.move"
+        assert spans[0].attributes.get("imap.folder") == "Archive"
+
+    def test_move_span_has_dest_folder_via_keyword(self):
+        with _InstrumentedMethod("move", mock_return=None) as (
+            client,
+            exporter,
+            inst,
+        ):
+            client.move([1, 2, 3], folder="Archive")
 
         spans = exporter.get_finished_spans()
         assert len(spans) == 1
@@ -310,9 +321,11 @@ class TestSpanCreationSuccess:
         assert spans[0].name == "imap.expunge"
 
     def test_copy_span_created(self):
-        with _InstrumentedMethod(
-            "copy", mock_return=(b"OK", [b"1 messages"])
-        ) as (client, exporter, inst):
+        with _InstrumentedMethod("copy", mock_return=(b"OK", [b"1 messages"])) as (
+            client,
+            exporter,
+            inst,
+        ):
             client.copy([1], "Trash")
 
         spans = exporter.get_finished_spans()
@@ -433,9 +446,11 @@ class TestHooks:
         def bad_hook(span, instance, args, kwargs):
             raise RuntimeError("hook failure")
 
-        with _InstrumentedMethod(
-            "noop", mock_return="ok", request_hook=bad_hook
-        ) as (client, exporter, inst):
+        with _InstrumentedMethod("noop", mock_return="ok", request_hook=bad_hook) as (
+            client,
+            exporter,
+            inst,
+        ):
             result = client.noop()
 
         assert result == "ok"
@@ -446,9 +461,11 @@ class TestHooks:
         def bad_hook(span, instance, return_value):
             raise RuntimeError("response hook failure")
 
-        with _InstrumentedMethod(
-            "noop", mock_return="ok", response_hook=bad_hook
-        ) as (client, exporter, inst):
+        with _InstrumentedMethod("noop", mock_return="ok", response_hook=bad_hook) as (
+            client,
+            exporter,
+            inst,
+        ):
             result = client.noop()
 
         assert result == "ok"
@@ -481,3 +498,30 @@ class TestEdgeCases:
 
         spans = exporter.get_finished_spans()
         assert spans[0].attributes.get("imap.folder") == "Sent"
+
+    def test_select_folder_with_modified_utf7_bytes(self):
+        folder = "旅行"
+        encoded_folder = imap_utf7.encode(folder)
+
+        with _InstrumentedMethod("select_folder", mock_return={}) as (
+            client,
+            exporter,
+            inst,
+        ):
+            client.select_folder(encoded_folder)
+
+        spans = exporter.get_finished_spans()
+        assert spans[0].attributes.get("imap.folder") == folder
+
+    def test_select_folder_with_non_utf8_bytes_does_not_break(self):
+        with _InstrumentedMethod("select_folder", mock_return={}) as (
+            client,
+            exporter,
+            inst,
+        ):
+            client.select_folder(b"\xff")
+
+        spans = exporter.get_finished_spans()
+        assert len(spans) == 1
+        assert spans[0].name == "imap.select_folder"
+        assert "imap.folder" in spans[0].attributes

@@ -117,6 +117,18 @@ When an instrumented method raises an exception the span:
 
 The exception is always re-raised so existing error-handling code is unaffected.
 
+## Folder Name Decoding
+
+For methods that include mailbox names (`select_folder`, `append`, `move`),
+the instrumentation resolves folder arguments as follows:
+
+- `str` values are used directly.
+- `bytes` values are decoded using IMAP modified UTF-7 (RFC 3501 convention).
+- If modified UTF-7 decoding fails, a safe UTF-8 replacement decode is used.
+
+This fail-open behavior ensures telemetry never changes application control flow
+for unusual mailbox bytes while still emitting a useful `imap.folder` value.
+
 ## Running the Example
 
 ```bash
@@ -139,3 +151,6 @@ pytest
 - Message body content is intentionally never captured in span attributes to avoid sensitive data leakage.
 - `IMAPClientInstrumentor` is a singleton; calling `instrument()` a second time emits a warning and is a no-op.
 
+## License
+
+This project is licensed under Apache License 2.0. See [LICENSE](LICENSE).
