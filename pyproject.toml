@@ -23,7 +23,7 @@ classifiers = [
 ]
 dependencies = [
     "opentelemetry-api ~= 1.5",
-    "opentelemetry-instrumentation ~= 0.20b0",
+    "opentelemetry-instrumentation ~= 0.62b0",
     "imapclient >= 2.1.0",
 ]
 
